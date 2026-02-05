@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic Automator</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Agentic Automator <span class="agent-badge">v1.0</span></h1>
+            <div class="user-profile">
+                <!-- Placeholder for user info -->
+            </div>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <form id="task-form" onsubmit="submitTask(event)">
+                    <div class="input-group">
+                        <input type="text" id="task-input" placeholder="What should I schedule for you? (e.g., 'Team sync tomorrow at 10am')" required autocomplete="off">
+                        <button type="submit" id="submit-btn">
+                            <span>Execute</span>
+                            <div class="spinner"></div>
+                        </button>
+                    </div>
+                </form>
+                <div class="status-bar">
+                    <div class="status-indicator">
+                        <span class="dot active"></span> Django
+                    </div>
+                    <div class="status-indicator">
+                        <span class="dot active"></span> Celery
+                    </div>
+                    <div class="status-indicator">
+                        <span class="dot active"></span> Local LLM
+                    </div>
+                </div>
+            </section>
+
+            <section class="events-section">
+                <h2>Scheduled Events</h2>
+                <div id="events-list">
+                    {% for event in events %}
+                    <div class="event-card">
+                        <div class="event-header">
+                            <span class="event-title">{{ event.summary }}</span>
+                            <span class="event-time">{{ event.start_time|date:"D, M d @ H:i" }}</span>
+                        </div>
+                        <p class="event-desc">{{ event.description }}</p>
+                        <div class="event-meta">Created: {{ event.created_at|timesince }} ago</div>
+                    </div>
+                    {% empty %}
+                    <div class="event-card" style="text-align: center; color: var(--text-secondary);">
+                        No events scheduled yet. Ask the agent to create one!
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{% static 'js/dashboard.js' %}"></script>
+</body>
+</html>
