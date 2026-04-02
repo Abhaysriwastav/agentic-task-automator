@@ -5,23 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agentic Automator</title>
     {% load static %}
+    <!-- Import Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Agentic Automator <span class="agent-badge">v1.0</span></h1>
+    <!-- Animated Background Orbs -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+
+    <div class="container animate-fade-in">
+        <header class="glass-panel">
+            <div class="header-left">
+                <h1>Agentic Automator</h1>
+                <span class="agent-badge">v1.0 (Live)</span>
+            </div>
             <div class="user-profile">
-                <!-- Placeholder for user info -->
+                <div class="avatar"></div>
             </div>
         </header>
 
         <main>
-            <section class="input-section">
+            <section class="input-section glass-panel animate-slide-up">
                 <form id="task-form" onsubmit="submitTask(event)">
-                    <div class="input-group">
+                    <div class="input-container">
+                        <div class="input-icon">✨</div>
                         <input type="text" id="task-input" placeholder="What should I schedule for you? (e.g., 'Team sync tomorrow at 10am')" required autocomplete="off">
-                        <button type="submit" id="submit-btn">
+                        <button type="submit" id="submit-btn" class="glow-button">
                             <span>Execute</span>
                             <div class="spinner"></div>
                         </button>
@@ -29,32 +42,43 @@
                 </form>
                 <div class="status-bar">
                     <div class="status-indicator">
-                        <span class="dot active"></span> Django
+                        <span class="dot active pulse"></span> Django System
                     </div>
                     <div class="status-indicator">
-                        <span class="dot active"></span> Celery
+                        <span class="dot active pulse" style="animation-delay: 0.3s"></span> Celery Worker
                     </div>
                     <div class="status-indicator">
-                        <span class="dot active"></span> Local LLM
+                        <span class="dot active pulse" style="animation-delay: 0.6s"></span> Local Mistral LLM
                     </div>
                 </div>
             </section>
 
             <section class="events-section">
-                <h2>Scheduled Events</h2>
+                <h2 class="section-title">Timeline</h2>
                 <div id="events-list">
                     {% for event in events %}
-                    <div class="event-card">
+                    <div class="event-card glass-panel staggered-entry" style="animation-delay: {{ forloop.counter0|add:'1' }}00ms;">
                         <div class="event-header">
-                            <span class="event-title">{{ event.summary }}</span>
-                            <span class="event-time">{{ event.start_time|date:"D, M d @ H:i" }}</span>
+                            <h3 class="event-title">{{ event.summary }}</h3>
+                            <span class="event-time">
+                                <span class="time-icon">🗓</span>
+                                {{ event.start_time|date:"D, M d @ H:i" }}
+                            </span>
                         </div>
+                        {% if event.description %}
                         <p class="event-desc">{{ event.description }}</p>
-                        <div class="event-meta">Created: {{ event.created_at|timesince }} ago</div>
+                        {% endif %}
+                        <div class="event-meta">
+                            <span class="meta-tag">Created {{ event.created_at|timesince }} ago</span>
+                            {% if event.attendee_email %}
+                            <span class="meta-tag attendee">👤 {{ event.attendee_email }}</span>
+                            {% endif %}
+                        </div>
                     </div>
                     {% empty %}
-                    <div class="event-card" style="text-align: center; color: var(--text-secondary);">
-                        No events scheduled yet. Ask the agent to create one!
+                    <div class="event-card glass-panel empty-state">
+                        <div class="empty-icon">📂</div>
+                        <p>No events scheduled yet. Ask the agent to create one!</p>
                     </div>
                     {% endfor %}
                 </div>

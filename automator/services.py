@@ -28,49 +28,23 @@ def check_conflicts(start_time, end_time):
 
 def parse_intent(text):
     """
-    Uses LLM to extract event details from text using function calling.
+    Uses LLM to extract event details from text using JSON mode.
     """
     client = get_llm_client()
     
-    tools = [
-        {
-            "type": "function",
-            "function": {
-                "name": "schedule_event",
-                "description": "Extracts event details to schedule a meeting or task.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "summary": {
-                            "type": "string",
-                            "description": "The title or summary of the event (e.g., 'Team Sync', 'Dentist Appt')."
-                        },
-                        "start_time": {
-                            "type": "string",
-                            "description": "ISO 8601 start time (e.g., '2023-10-27T10:00:00'). Infer the year/date if relative."
-                        },
-                        "end_time": {
-                            "type": "string",
-                            "description": "ISO 8601 end time (e.g., '2023-10-27T11:00:00'). If duration is given, calculate end time."
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "Any additional context or description."
-                        },
-                        "attendee_email": {
-                            "type": "string",
-                            "description": "Email address of an attendee if mentioned."
-                        }
-                    },
-                    "required": ["summary", "start_time", "end_time"]
-                }
-            }
-        }
-    ]
-
-    # Provide current context so the LLM can resolve "next Friday"
     current_time_str = datetime.now().isoformat()
-    system_prompt = f"You are a helpful scheduling assistant. The current time is {current_time_str}. When extracting dates, convert relative time (like 'tomorrow at 3pm') to absolute ISO 8601 timestamps."
+    system_prompt = f"""You are a scheduling assistant. The current time is {current_time_str}.
+Please extract the event details from the user's message and return ONLY a valid JSON object.
+Use EXACTLY the following keys:
+- "summary": string (title of the event)
+- "start_time": string (ISO 8601 absolute start time derived from relative text)
+- "end_time": string (ISO 8601 absolute end time derived from relative text or duration)
+- "description": string (Any additional context, leave empty if none)
+- "attendee_email": string (Email address if mentioned, else null)
+
+Ensure dates/times are fully resolved absolute ISO 8601 strings (e.g. 2023-10-27T10:00:00).
+Do not output anything besides the JSON object.
+"""
 
     try:
         response = client.chat.completions.create(
@@ -79,21 +53,18 @@ def parse_intent(text):
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": text}
             ],
-            tools=tools,
-            tool_choice="auto" 
+            response_format={"type": "json_object"}
         )
 
-        message = response.choices[0].message
+        content = response.choices[0].message.content
+        logger.info(f"Raw LLM Output: {content}")
         
-        if message.tool_calls:
-            for tool_call in message.tool_calls:
-                if tool_call.function.name == "schedule_event":
-                    arguments = json.loads(tool_call.function.arguments)
-                    return arguments
-        else:
-            logger.warning("No tool calls found in LLM response.")
-            return None
+        arguments = json.loads(content)
+        return arguments
 
+    except json.JSONDecodeError as e:
+        logger.error(f"Failed to parse LLM response as JSON: {e}")
+        return None
     except Exception as e:
         logger.error(f"Error calling LLM: {e}")
         return None
